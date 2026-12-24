@@ -1,0 +1,6 @@
+{
+  "name": "বাংলা ঘড়ি",
+  "description": "Smart Analog Clock – কাস্টম বাংলা এনালগ ঘড়ি, চলমান লেখা, বাংলা তারিখ, ভয়েস সময় ঘোষণা, উইজেট ও লাইভ ওয়ালপেপার",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

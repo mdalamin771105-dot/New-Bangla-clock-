@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">বাংলা ঘড়ি</string>
+    <string name="widget_2x2_desc">Smart Analog Clock – ২×২ বাংলা এনালগ ঘড়ি</string>
+    <string name="widget_4x2_desc">Smart Analog Clock – ৪×২ এনালগ + ডিজিটাল ও বাংলা তারিখ</string>
+    <string name="widget_4x4_desc">Smart Analog Clock – ৪×৪ বড় ঘড়ি, ছবি ও বাংলা ক্যালেন্ডার</string>
+    <string name="wallpaper_desc">Smart Analog Clock – চলমান বাংলা লেখা ও বাংলা তারিখসহ লাইভ এনালগ ঘড়ি ওয়ালপেপার</string>
+    <string name="alarm_channel_name">ঘড়ির অ্যালার্ম</string>
+    <string name="alarm_channel_desc">Smart Analog Clock অ্যালার্ম ও রিমাইন্ডার</string>
+    <string name="voice_channel_name">ভয়েস সময় ঘোষণা</string>
+    <string name="voice_channel_desc">স্বয়ংক্রিয় বাংলা ও ইংরেজি সময় ঘোষণা</string>
+</resources>
