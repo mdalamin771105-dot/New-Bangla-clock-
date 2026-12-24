@@ -1,6 +1,8 @@
 package com.example
 
+import com.example.model.AlarmItem
 import com.example.model.AppLanguage
+import com.example.model.BanglaCalendarMode
 import com.example.model.ClockSettings
 import com.example.model.MarqueePosition
 import com.example.model.NumeralStyle
@@ -17,19 +19,30 @@ import java.util.Calendar
 class SmartClockLogicTest {
 
     @Test
-    fun bengaliCalendar_dec24_2026_matchesOfficialRevisedBanglaAcademy() {
+    fun bengaliCalendar_dec24_2026_revised2019MatchesNinePoush() {
         val cal = Calendar.getInstance().apply {
             set(2026, Calendar.DECEMBER, 24, 10, 30, 0)
         }
-        val full = BengaliCalendar.getFullDate(cal)
+        val full = BengaliCalendar.getFullDate(cal, BanglaCalendarMode.REVISED_2019)
         assertEquals("বৃহস্পতিবার", full.weekdayBn)
-        // Official revised 2019 Bangla Academy calendar:
-        // Boishakh-Ashwin = 31 (186 days), Kartik-Agrahayan = 30 (60 days) => Poush 1 = Dec 16, Dec 24 = 9 Poush 1433
         assertEquals(9, full.banglaDay)
         assertEquals("পৌষ", full.banglaMonthBn)
         assertEquals(1433, full.banglaYear)
         assertEquals("৯ পৌষ ১৪৩৩ বঙ্গাব্দ", full.banglaLine())
         assertEquals("২৪ ডিসেম্বর ২০২৬", full.englishInBanglaLine())
+    }
+
+    @Test
+    fun bengaliCalendar_dec24_2026_traditionalMatchesTenPoush() {
+        val cal = Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 24, 10, 30, 0)
+        }
+        val full = BengaliCalendar.getFullDate(cal, BanglaCalendarMode.TRADITIONAL)
+        assertEquals("বৃহস্পতিবার", full.weekdayBn)
+        assertEquals(10, full.banglaDay)
+        assertEquals("পৌষ", full.banglaMonthBn)
+        assertEquals(1433, full.banglaYear)
+        assertEquals("১০ পৌষ ১৪৩৩ বঙ্গাব্দ", full.banglaLine())
     }
 
     @Test
@@ -73,6 +86,7 @@ class SmartClockLogicTest {
             marqueePosition = MarqueePosition.TOP,
             marqueeSpeed = 1.7f,
             numeralStyle = NumeralStyle.ROMAN,
+            banglaCalendarMode = BanglaCalendarMode.TRADITIONAL,
             is24Hour = true,
             voiceIntervalMinutes = 15,
             voiceEnabled = true
@@ -81,8 +95,30 @@ class SmartClockLogicTest {
         assertEquals(original.marqueeText, restored.marqueeText)
         assertEquals(original.marqueePosition, restored.marqueePosition)
         assertEquals(original.numeralStyle, restored.numeralStyle)
+        assertEquals(original.banglaCalendarMode, restored.banglaCalendarMode)
         assertEquals(original.is24Hour, restored.is24Hour)
         assertEquals(original.voiceIntervalMinutes, restored.voiceIntervalMinutes)
         assertTrue(restored.voiceEnabled)
+    }
+
+    @Test
+    fun alarmItem_jsonRoundTripPreservesRepeatDays() {
+        val original = listOf(
+            AlarmItem(
+                id = 42,
+                hour = 6,
+                minute = 15,
+                label = "ফজরের সময়",
+                isEnabled = true,
+                vibrate = true,
+                speakLabel = true,
+                repeatDays = setOf(Calendar.FRIDAY, Calendar.SUNDAY)
+            )
+        )
+        val restored = AlarmItem.listFromJson(AlarmItem.listToJson(original))
+        assertEquals(1, restored.size)
+        assertEquals(42, restored[0].id)
+        assertEquals("ফজরের সময়", restored[0].label)
+        assertEquals(setOf(Calendar.FRIDAY, Calendar.SUNDAY), restored[0].repeatDays)
     }
 }

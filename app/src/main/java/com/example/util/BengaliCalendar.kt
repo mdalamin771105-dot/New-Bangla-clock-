@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.model.BanglaCalendarMode
 import com.example.model.DateFormatStyle
 import java.util.Calendar
 import kotlin.math.floor
@@ -126,13 +127,16 @@ object BengaliCalendar {
      * Pohela Boishakh = April 14 every year.
      * Verification: Dec 24, 2026 -> 10 Poush 1433, Thursday (বৃহস্পতিবার)!
      */
-    fun getFullDate(calendar: Calendar = Calendar.getInstance()): FullCalendarDate {
+    fun getFullDate(
+        calendar: Calendar = Calendar.getInstance(),
+        mode: BanglaCalendarMode = BanglaCalendarMode.REVISED_2019,
+    ): FullCalendarDate {
         val gYear = calendar.get(Calendar.YEAR)
         val gMonth0 = calendar.get(Calendar.MONTH) // 0..11
         val gDay = calendar.get(Calendar.DAY_OF_MONTH)
         val dayOfWeek0 = (calendar.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
 
-        val (bYear, bMonth0, bDay) = gregorianToBangla(gYear, gMonth0 + 1, gDay)
+        val (bYear, bMonth0, bDay) = gregorianToBangla(gYear, gMonth0 + 1, gDay, mode)
         val (hYear, hMonth0, hDay) = gregorianToHijri(gYear, gMonth0 + 1, gDay)
 
         return FullCalendarDate(
@@ -152,7 +156,12 @@ object BengaliCalendar {
         )
     }
 
-    fun gregorianToBangla(gYear: Int, gMonth1: Int, gDay: Int): Triple<Int, Int, Int> {
+    fun gregorianToBangla(
+        gYear: Int,
+        gMonth1: Int,
+        gDay: Int,
+        mode: BanglaCalendarMode = BanglaCalendarMode.REVISED_2019,
+    ): Triple<Int, Int, Int> {
         val beforeNewYear = gMonth1 < 4 || (gMonth1 == 4 && gDay < 14)
         val pohelaYear = if (beforeNewYear) gYear - 1 else gYear
         val banglaYear = pohelaYear - 593
@@ -166,9 +175,15 @@ object BengaliCalendar {
             (daysInPohelaYear - startCal) + dayOfYear(gYear, gMonth1, gDay)
         }
 
-        // In revised Bangla Academy calendar, Falgun belongs to (pohelaYear + 1) Feb/March
-        val falgunDays = if (isLeapYear(pohelaYear + 1)) 30 else 29
-        val monthLengths = intArrayOf(31, 31, 31, 31, 31, 31, 30, 30, 30, 30, falgunDays, 30)
+        val monthLengths = if (mode == BanglaCalendarMode.REVISED_2019) {
+            // Official 2019 Bangla Academy revision: Boishakh-Ashwin = 31, Kartik-Chaitra = 30, Falgun = 29 (30 leap)
+            val falgunDays = if (isLeapYear(pohelaYear + 1)) 30 else 29
+            intArrayOf(31, 31, 31, 31, 31, 31, 30, 30, 30, 30, falgunDays, 30)
+        } else {
+            // Traditional / Pre-2019 Bangladesh rule: Boishakh-Bhadro = 31, Ashwin-Chaitra = 30, Falgun = 30 (31 leap)
+            val falgunDays = if (isLeapYear(pohelaYear + 1)) 31 else 30
+            intArrayOf(31, 31, 31, 31, 31, 30, 30, 30, 30, 30, falgunDays, 30)
+        }
 
         var remaining = offset
         var monthIdx = 0

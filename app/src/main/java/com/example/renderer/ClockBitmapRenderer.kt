@@ -176,7 +176,7 @@ object ClockBitmapRenderer {
 
         // Inside-dial Bengali date (if selected)
         if (settings.showDate && settings.datePosition == DatePosition.INSIDE_DIAL) {
-            val fullDate = BengaliCalendar.getFullDate(calendar)
+            val fullDate = BengaliCalendar.getFullDate(calendar, settings.banglaCalendarMode)
             val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = adjustAlpha(numeralColor, 0.85f)
                 textSize = innerRadius * 0.088f
@@ -665,7 +665,7 @@ object ClockBitmapRenderer {
 
         val photo = if (settings.widgetUsePhoto) prepareDialBitmap(context, settings, maxSize = 512) else null
         val mode = settings.widgetClockMode
-        val fullDate = BengaliCalendar.getFullDate(calendar)
+        val fullDate = BengaliCalendar.getFullDate(calendar, settings.banglaCalendarMode)
         val useBn = settings.numeralStyle != NumeralStyle.ENGLISH
         val digitalText = BengaliCalendar.formatDigitalTime(calendar, settings.is24Hour, useBn, includeSeconds = false)
 
@@ -779,7 +779,7 @@ object ClockBitmapRenderer {
         }
     }
 
-    private fun drawDateBlock(
+    internal fun drawDateBlock(
         context: Context,
         canvas: Canvas,
         cx: Float,
@@ -788,7 +788,7 @@ object ClockBitmapRenderer {
         settings: ClockSettings,
         calendar: Calendar,
     ) {
-        val date = BengaliCalendar.getFullDate(calendar)
+        val date = BengaliCalendar.getFullDate(calendar, settings.banglaCalendarMode)
         val lines = date.formatCompact(
             useBengali = settings.numeralStyle != NumeralStyle.ENGLISH,
             showWeekday = settings.showWeekday,

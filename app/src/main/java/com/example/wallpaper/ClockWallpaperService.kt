@@ -133,6 +133,7 @@ class ClockWallpaperService : WallpaperService() {
                     )
                 }
 
+                val nowCal = Calendar.getInstance()
                 val radius = min(w, h) * 0.37f * currentSettings.clockSizeScale.coerceIn(0.65f, 1.05f)
                 val cx = w / 2f + currentSettings.clockOffsetX * (w / 360f)
                 val cy = h * 0.43f + currentSettings.clockOffsetY * (h / 760f)
@@ -146,12 +147,30 @@ class ClockWallpaperService : WallpaperService() {
                     centerY = cy,
                     radius = radius,
                     settings = currentSettings,
-                    calendar = Calendar.getInstance(),
+                    calendar = nowCal,
                     dialPhotoBitmap = cachedPhoto,
                     marqueePhasePx = marqueePx,
+                    marqueeFraction = null,
                     showSecondHandOverride = currentSettings.showSecondHand,
                     smoothSeconds = currentSettings.smoothSecondHand
                 )
+
+                if (currentSettings.showDate && currentSettings.datePosition != com.example.model.DatePosition.INSIDE_DIAL) {
+                    val dateY = if (currentSettings.datePosition == com.example.model.DatePosition.ABOVE_CLOCK) {
+                        (cy - radius - radius * 0.45f).coerceAtLeast(h * 0.08f)
+                    } else {
+                        cy + radius + radius * 0.28f
+                    }
+                    ClockBitmapRenderer.drawDateBlock(
+                        context = applicationContext,
+                        canvas = canvas,
+                        cx = cx,
+                        startY = dateY,
+                        maxWidth = w * 0.86f,
+                        settings = currentSettings,
+                        calendar = nowCal
+                    )
+                }
             } catch (_: Exception) {
             } finally {
                 if (canvas != null) {

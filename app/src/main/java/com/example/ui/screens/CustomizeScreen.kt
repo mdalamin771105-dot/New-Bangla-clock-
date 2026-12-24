@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.AppLanguage
 import com.example.model.AppThemeMode
+import com.example.model.BanglaCalendarMode
 import com.example.model.ClockDesignStyle
 import com.example.model.ClockFontStyle
 import com.example.model.ClockSettings
@@ -653,6 +655,18 @@ private fun DateLookTabContent(
                 )
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(if (isBn) "বাংলা পঞ্জিকা পদ্ধতি" else "Bengali Calendar Mode", style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BanglaCalendarMode.entries.forEach { calMode ->
+                FilterChip(
+                    selected = settings.banglaCalendarMode == calMode,
+                    onClick = { onUpdateSettings { it.copy(banglaCalendarMode = calMode) } },
+                    label = { Text(if (isBn) calMode.labelBn else calMode.labelEn) },
+                    modifier = Modifier.testTag("calendar_mode_${calMode.name.lowercase()}")
+                )
+            }
+        }
     }
 
     GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -775,6 +789,7 @@ internal fun SettingSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable { onCheckedChange(!checked) }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -812,6 +827,7 @@ internal fun ColorPickerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

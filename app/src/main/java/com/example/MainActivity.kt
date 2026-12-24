@@ -101,6 +101,19 @@ fun SmartAnalogClockApp(viewModel: MainViewModel = viewModel()) {
         }
     }
 
+    LaunchedEffect(settings.screenBrightness, isAodMode) {
+        if (!isAodMode) {
+            val activity = context as? android.app.Activity
+            activity?.window?.attributes = activity?.window?.attributes?.apply {
+                screenBrightness = if (settings.screenBrightness >= 0.05f) {
+                    settings.screenBrightness.coerceIn(0.05f, 1.0f)
+                } else {
+                    android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                }
+            }
+        }
+    }
+
     val isDark = settings.appThemeMode == AppThemeMode.DARK
     val isBn = settings.language == AppLanguage.BENGALI
 

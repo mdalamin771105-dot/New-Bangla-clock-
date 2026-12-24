@@ -23,6 +23,7 @@ class VoiceAnnouncementReceiver : BroadcastReceiver() {
 
                 // Always reschedule next tick first so chain never breaks
                 AlarmScheduler.scheduleNextVoiceAnnouncement(context, settings)
+                com.example.widget.ClockWidgetUpdater.updateAllWidgets(context)
 
                 // Respect optional quiet/active hours window
                 val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)

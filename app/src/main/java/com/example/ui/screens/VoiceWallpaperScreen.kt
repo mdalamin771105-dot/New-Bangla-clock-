@@ -1,8 +1,19 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -138,6 +149,17 @@ private fun VoiceAnnouncementTab(
     onSpeakTimeNow: () -> Unit,
     onStopSpeaking: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { }
+    )
+    val canScheduleExact = remember(settings.voiceEnabled) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.canScheduleExactAlarms()
+        } else true
+    }
     val samplePhrase = remember(settings.voiceLanguage, settings.is24Hour) {
         VoiceTimeFormatter.formatAnnouncement(Calendar.getInstance(), settings.voiceLanguage, settings.is24Hour)
     }
@@ -148,8 +170,32 @@ private fun VoiceAnnouncementTab(
             title = if (isBn) "স্বয়ংক্রিয় সময় ঘোষণা চালু" else "Auto Time Announcement",
             subtitle = if (isBn) "নির্বাচিত সময় অন্তর ঘড়ি নিজে থেকেই সময় বলে শোনাবে" else "Automatically speaks current time at chosen interval",
             checked = settings.voiceEnabled,
-            onCheckedChange = { v -> onUpdateSettings { it.copy(voiceEnabled = v) } }
+            onCheckedChange = { v ->
+                if (v && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                onUpdateSettings { it.copy(voiceEnabled = v) }
+            }
         )
+        if (!canScheduleExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = {
+                    try {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Exception) { }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isBn) "সঠিক সময়ে ঘোষণার জন্য Exact Alarm অনুমতি দিন" else "Allow Exact Alarms for Precise Chimes")
+            }
+        }
 
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -316,7 +362,7 @@ private fun WallpaperStudioTab(
                     modifier = Modifier.size(195.dp)
                 )
                 Spacer(Modifier.height(10.dp))
-                val date = BengaliCalendar.getFullDate()
+                val date = BengaliCalendar.getFullDate(mode = settings.banglaCalendarMode)
                 Text(
                     text = "${date.weekdayBn} • ${date.banglaLine()}",
                     style = MaterialTheme.typography.labelLarge,
@@ -380,11 +426,13 @@ private fun WidgetStudioTab(
     val context = LocalContext.current
     var preview2x2 by remember { mutableStateOf<Bitmap?>(null) }
     var preview4x2 by remember { mutableStateOf<Bitmap?>(null) }
+    var preview4x4 by remember { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(settings) {
         withContext(Dispatchers.IO) {
             preview2x2 = ClockBitmapRenderer.renderWidgetBitmap(context, 360, 360, settings, "2x2")
             preview4x2 = ClockBitmapRenderer.renderWidgetBitmap(context, 640, 320, settings, "4x2")
+            preview4x4 = ClockBitmapRenderer.renderWidgetBitmap(context, 520, 520, settings, "4x4")
         }
     }
 
@@ -458,13 +506,27 @@ private fun WidgetStudioTab(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { onPinWidget("4x2") }, modifier = Modifier.weight(1f).testTag("pin_widget_4x2")) {
-                Text(if (isBn) "৪×২ বসান" else "Add 4×2")
-            }
-            OutlinedButton(onClick = { onPinWidget("4x4") }, modifier = Modifier.weight(1f).testTag("pin_widget_4x4")) {
-                Text(if (isBn) "৪×৪ বসান" else "Add 4×4")
-            }
+        Button(onClick = { onPinWidget("4x2") }, modifier = Modifier.fillMaxWidth().testTag("pin_widget_4x2")) {
+            Text(if (isBn) "হোম স্ক্রিনে ৪×২ উইজেট বসান" else "Add 4×2 Widget")
+        }
+    }
+
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Text(if (isBn) "৪×৪ উইজেট প্রিভিউ" else "4×4 Widget Preview", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        preview4x4?.let { bmp ->
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "4x4 Widget preview",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(210.dp)
+                    .align(Alignment.CenterHorizontally)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = { onPinWidget("4x4") }, modifier = Modifier.fillMaxWidth().testTag("pin_widget_4x4")) {
+            Text(if (isBn) "হোম স্ক্রিনে ৪×৪ উইজেট বসান" else "Add 4×4 Widget")
         }
     }
 }
@@ -485,6 +547,22 @@ private fun DisplayAodTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(10.dp))
+        LabeledSlider(
+            label = if (isBn) "অ্যাপ ডিসপ্লে উজ্জ্বলতা: ${if (settings.screenBrightness < 0f) "সিস্টেম" else "${(settings.screenBrightness * 100).roundToInt()}%"}"
+            else "App Screen Brightness: ${if (settings.screenBrightness < 0f) "System" else "${(settings.screenBrightness * 100).roundToInt()}%"}",
+            value = if (settings.screenBrightness < 0f) 0.5f else settings.screenBrightness,
+            range = 0.08f..1.0f,
+            onValueChange = { v -> onUpdateSettings { it.copy(screenBrightness = v) } }
+        )
+        if (settings.screenBrightness >= 0f) {
+            OutlinedButton(
+                onClick = { onUpdateSettings { it.copy(screenBrightness = -1f) } },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isBn) "সিস্টেম উজ্জ্বলতায় ফিরুন" else "Use System Brightness")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         LabeledSlider(
             label = if (isBn) "AOD / নাইট মোড উজ্জ্বলতা: ${(settings.aodBrightness * 100).roundToInt()}%"
             else "AOD Brightness: ${(settings.aodBrightness * 100).roundToInt()}%",

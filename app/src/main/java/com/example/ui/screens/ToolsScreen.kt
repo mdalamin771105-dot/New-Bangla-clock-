@@ -540,7 +540,7 @@ private fun StopwatchTab(isBn: Boolean) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AlarmsTab(
     isBn: Boolean,
@@ -550,9 +550,26 @@ private fun AlarmsTab(
     onDeleteAlarm: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showDialog by remember { mutableStateOf(false) }
+    var editingAlarmId by remember { mutableStateOf<Int?>(null) }
     var alarmLabel by remember { mutableStateOf("") }
-    val timePickerState = rememberTimePickerState(initialHour = 7, initialMinute = 0, is24Hour = false)
+    var alarmVibrate by remember { mutableStateOf(true) }
+    var alarmSpeak by remember { mutableStateOf(true) }
+    var alarmRepeatDays by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var dialogInitialHour by remember { mutableIntStateOf(7) }
+    var dialogInitialMinute by remember { mutableIntStateOf(0) }
+
+    val weekDays = remember {
+        listOf(
+            Calendar.SUNDAY to ("রবি" to "Sun"),
+            Calendar.MONDAY to ("সোম" to "Mon"),
+            Calendar.TUESDAY to ("মঙ্গল" to "Tue"),
+            Calendar.WEDNESDAY to ("বুধ" to "Wed"),
+            Calendar.THURSDAY to ("বৃহ" to "Thu"),
+            Calendar.FRIDAY to ("শুক্র" to "Fri"),
+            Calendar.SATURDAY to ("শনি" to "Sat"),
+        )
+    }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -589,8 +606,29 @@ private fun AlarmsTab(
                     val h12 = if (alarm.hour % 12 == 0) 12 else alarm.hour % 12
                     val amPm = if (alarm.hour < 12) (if (isBn) "সকাল" else "AM") else (if (isBn) "বিকাল/রাত" else "PM")
                     val timeStr = "%02d:%02d".format(h12, alarm.minute)
+                    val repeatSummary = if (alarm.repeatDays.isEmpty()) {
+                        if (isBn) "একবার" else "Once"
+                    } else if (alarm.repeatDays.size == 7) {
+                        if (isBn) "প্রতিদিন" else "Every day"
+                    } else {
+                        weekDays.filter { it.first in alarm.repeatDays }
+                            .joinToString(", ") { if (isBn) it.second.first else it.second.second }
+                    }
 
-                    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 14.dp) {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = 14.dp,
+                        onClick = {
+                            editingAlarmId = alarm.id
+                            dialogInitialHour = alarm.hour
+                            dialogInitialMinute = alarm.minute
+                            alarmLabel = alarm.label
+                            alarmVibrate = alarm.vibrate
+                            alarmSpeak = alarm.speakLabel
+                            alarmRepeatDays = alarm.repeatDays
+                            showDialog = true
+                        }
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -604,6 +642,15 @@ private fun AlarmsTab(
                                     color = if (alarm.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(alarm.label, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = buildString {
+                                        append(repeatSummary)
+                                        if (alarm.speakLabel) append(if (isBn) " • ভয়েস" else " • Voice")
+                                        if (alarm.vibrate) append(if (isBn) " • ভাইব্রেট" else " • Vibrate")
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Switch(
@@ -629,7 +676,14 @@ private fun AlarmsTab(
                     ) == PackageManager.PERMISSION_GRANTED
                     if (!granted) notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                showAddDialog = true
+                editingAlarmId = null
+                dialogInitialHour = 7
+                dialogInitialMinute = 0
+                alarmLabel = ""
+                alarmVibrate = true
+                alarmSpeak = true
+                alarmRepeatDays = emptySet()
+                showDialog = true
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -640,12 +694,28 @@ private fun AlarmsTab(
         }
     }
 
-    if (showAddDialog) {
+    if (showDialog) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = dialogInitialHour,
+            initialMinute = dialogInitialMinute,
+            is24Hour = false
+        )
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text(if (isBn) "নতুন অ্যালার্ম সেট করুন" else "Add Alarm") },
+            onDismissRequest = { showDialog = false },
+            title = {
+                Text(
+                    if (editingAlarmId != null) {
+                        if (isBn) "অ্যালার্ম সম্পাদনা করুন" else "Edit Alarm"
+                    } else {
+                        if (isBn) "নতুন অ্যালার্ম সেট করুন" else "Add Alarm"
+                    }
+                )
+            },
             text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     TimePicker(state = timePickerState)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -656,28 +726,65 @@ private fun AlarmsTab(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = if (isBn) "পুনরাবৃত্তির দিনসমূহ (খালি রাখলে একবার)" else "Repeat Days (empty = once)",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        weekDays.forEach { (dayConst, labels) ->
+                            val selected = dayConst in alarmRepeatDays
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    alarmRepeatDays = if (selected) alarmRepeatDays - dayConst else alarmRepeatDays + dayConst
+                                },
+                                label = { Text(if (isBn) labels.first else labels.second) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    SettingSwitchRow(
+                        title = if (isBn) "ভাইব্রেশন" else "Vibrate",
+                        checked = alarmVibrate,
+                        onCheckedChange = { alarmVibrate = it }
+                    )
+                    SettingSwitchRow(
+                        title = if (isBn) "সময় ও লেবেল বলে শোনাও" else "Speak Time & Label",
+                        checked = alarmSpeak,
+                        onCheckedChange = { alarmSpeak = it }
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val id = (System.currentTimeMillis() % 100000).toInt().coerceAtLeast(10)
-                    onAddAlarm(
-                        AlarmItem(
-                            id = id,
-                            hour = timePickerState.hour,
-                            minute = timePickerState.minute,
-                            label = alarmLabel.ifBlank { if (isBn) "অ্যালার্ম" else "Alarm" },
-                            isEnabled = true,
-                            vibrate = true,
-                            speakLabel = true
+                TextButton(
+                    onClick = {
+                        val id = editingAlarmId ?: (System.currentTimeMillis() % 100000).toInt().coerceAtLeast(10)
+                        onAddAlarm(
+                            AlarmItem(
+                                id = id,
+                                hour = timePickerState.hour,
+                                minute = timePickerState.minute,
+                                label = alarmLabel.ifBlank { if (isBn) "অ্যালার্ম" else "Alarm" },
+                                isEnabled = true,
+                                vibrate = alarmVibrate,
+                                speakLabel = alarmSpeak,
+                                repeatDays = alarmRepeatDays
+                            )
                         )
-                    )
-                    alarmLabel = ""
-                    showAddDialog = false
-                }) { Text(if (isBn) "সেভ" else "Save") }
+                        showDialog = false
+                    },
+                    modifier = Modifier.testTag("confirm_save_alarm_button")
+                ) { Text(if (isBn) "সেভ" else "Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text(if (isBn) "বাতিল" else "Cancel") }
+                TextButton(onClick = { showDialog = false }) { Text(if (isBn) "বাতিল" else "Cancel") }
             }
         )
     }
@@ -717,7 +824,7 @@ private fun WorldClockTab(
             val tz = remember(city.timeZoneId) { TimeZone.getTimeZone(city.timeZoneId) }
             val cal = Calendar.getInstance(tz).apply { timeInMillis = nowMillis }
             val digital = BengaliCalendar.formatDigitalTime(cal, settings.is24Hour, useBengaliDigits = isBn, includeSeconds = false)
-            val date = BengaliCalendar.getFullDate(cal)
+            val date = BengaliCalendar.getFullDate(cal, settings.banglaCalendarMode)
 
             GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 12.dp) {
                 Row(
@@ -771,7 +878,9 @@ private fun DigitalClockTab(
         }
     }
     val cal = remember(nowMillis) { Calendar.getInstance().apply { timeInMillis = nowMillis } }
-    val date = remember(cal.get(Calendar.DAY_OF_YEAR)) { BengaliCalendar.getFullDate(cal) }
+    val date = remember(cal.get(Calendar.DAY_OF_YEAR), settings.banglaCalendarMode) {
+        BengaliCalendar.getFullDate(cal, settings.banglaCalendarMode)
+    }
     val timeStr = BengaliCalendar.formatDigitalTime(cal, settings.is24Hour, useBengaliDigits = isBn, includeSeconds = true)
 
     Column(

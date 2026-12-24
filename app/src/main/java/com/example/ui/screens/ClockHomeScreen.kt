@@ -97,8 +97,8 @@ fun ClockHomeScreen(
     val calendar = remember(nowMillis) {
         Calendar.getInstance().apply { timeInMillis = nowMillis }
     }
-    val fullDate = remember(calendar.get(Calendar.DAY_OF_YEAR), calendar.get(Calendar.YEAR)) {
-        BengaliCalendar.getFullDate(calendar)
+    val fullDate = remember(calendar.get(Calendar.DAY_OF_YEAR), calendar.get(Calendar.YEAR), settings.banglaCalendarMode) {
+        BengaliCalendar.getFullDate(calendar, settings.banglaCalendarMode)
     }
     val useBnDigits = settings.numeralStyle != NumeralStyle.ENGLISH
     val digitalTime = BengaliCalendar.formatDigitalTime(

@@ -54,10 +54,14 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
 
                 if (shouldSpeak) {
-                    var speaker: VoiceSpeaker? = null
-                    speaker = VoiceSpeaker(context)
-                    speaker.speakText("$label।", settings)
-                    delay(4500L)
+                    val timePhrase = com.example.util.VoiceTimeFormatter.formatAnnouncement(
+                        calendar = java.util.Calendar.getInstance(),
+                        language = settings.voiceLanguage,
+                        is24Hour = settings.is24Hour
+                    )
+                    val speaker = VoiceSpeaker(context)
+                    speaker.speakText("$timePhrase $label।", settings)
+                    delay(6000L)
                     speaker.shutdown()
                 }
             } catch (_: Exception) {

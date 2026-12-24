@@ -126,7 +126,9 @@ fun AlwaysOnDisplayScreen(
     }
 
     val cal = remember(nowMillis) { Calendar.getInstance().apply { timeInMillis = nowMillis } }
-    val date = remember(cal.get(Calendar.DAY_OF_YEAR)) { BengaliCalendar.getFullDate(cal) }
+    val date = remember(cal.get(Calendar.DAY_OF_YEAR), settings.banglaCalendarMode) {
+        BengaliCalendar.getFullDate(cal, settings.banglaCalendarMode)
+    }
     val digital = BengaliCalendar.formatDigitalTime(cal, settings.is24Hour, useBengaliDigits = true, includeSeconds = false)
 
     Box(

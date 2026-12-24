@@ -66,6 +66,11 @@ enum class DatePosition(val labelBn: String, val labelEn: String) {
     ABOVE_CLOCK("ঘড়ির উপরে", "Above Clock")
 }
 
+enum class BanglaCalendarMode(val labelBn: String, val labelEn: String) {
+    REVISED_2019("বাংলা একাডেমি ২০১৯", "Revised 2019 (BD)"),
+    TRADITIONAL("পুরাতন / সনাতন", "Traditional / Pre-2019")
+}
+
 enum class DialPhotoSource(val labelBn: String, val labelEn: String) {
     NONE("ছবি নেই", "None"),
     PRESET_AURORA("অরোরা ডায়াল", "Aurora Dial"),
@@ -265,6 +270,7 @@ data class ClockSettings(
     val showHijriDate: Boolean = true,
     val dateFormat: DateFormatStyle = DateFormatStyle.FULL,
     val datePosition: DatePosition = DatePosition.BELOW_CLOCK,
+    val banglaCalendarMode: BanglaCalendarMode = BanglaCalendarMode.REVISED_2019,
     val showDigitalReadout: Boolean = true,
     val showBatteryIndicator: Boolean = true,
 
@@ -357,6 +363,7 @@ data class ClockSettings(
         put("showHijriDate", showHijriDate)
         put("dateFormat", dateFormat.name)
         put("datePosition", datePosition.name)
+        put("banglaCalendarMode", banglaCalendarMode.name)
         put("showDigitalReadout", showDigitalReadout)
         put("showBatteryIndicator", showBatteryIndicator)
         put("voiceEnabled", voiceEnabled)
@@ -438,6 +445,7 @@ data class ClockSettings(
                     showHijriDate = obj.optBoolean("showHijriDate", d.showHijriDate),
                     dateFormat = obj.optEnum("dateFormat", d.dateFormat),
                     datePosition = obj.optEnum("datePosition", d.datePosition),
+                    banglaCalendarMode = obj.optEnum("banglaCalendarMode", d.banglaCalendarMode),
                     showDigitalReadout = obj.optBoolean("showDigitalReadout", d.showDigitalReadout),
                     showBatteryIndicator = obj.optBoolean("showBatteryIndicator", d.showBatteryIndicator),
                     voiceEnabled = obj.optBoolean("voiceEnabled", d.voiceEnabled),
